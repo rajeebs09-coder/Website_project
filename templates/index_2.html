@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solar Cycle — Live Sunrise & Sunset Simulation</title>
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-gold: #f59e0b;
+      --accent-cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      background: #020617;
+      color: var(--text-main);
+    }
+
+    /* Dynamic Sky Background Gradient Layer */
+    .sky-background {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      transition: background 0.2s linear;
+    }
+
+    /* Starfield Overlay for Night */
+    .stars-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      animation: twinkle var(--duration) infinite ease-in-out;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Animated Cloud Layers */
+    .clouds-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 65%;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.85;
+      transition: opacity 0.5s ease;
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(4px);
+      border-radius: 100px;
+      animation: floatCloud var(--speed) linear infinite;
+    }
+
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+
+    .cloud-1 { width: 170px; height: 50px; top: 12%; --speed: 38s; }
+    .cloud-1::before { width: 70px; height: 70px; top: -35px; left: 25px; }
+    .cloud-1::after { width: 50px; height: 50px; top: -20px; right: 25px; }
+
+    .cloud-2 { width: 240px; height: 70px; top: 28%; --speed: 52s; animation-delay: -15s; }
+    .cloud-2::before { width: 95px; height: 95px; top: -45px; left: 35px; }
+    .cloud-2::after { width: 70px; height: 70px; top: -25px; right: 35px; }
+
+    .cloud-3 { width: 140px; height: 45px; top: 45%; --speed: 29s; animation-delay: -8s; }
+    .cloud-3::before { width: 55px; height: 55px; top: -25px; left: 20px; }
+    .cloud-3::after { width: 40px; height: 40px; top: -15px; right: 20px; }
+
+    @keyframes floatCloud {
+      0% { transform: translateX(-260px); }
+      100% { transform: translateX(100vw); }
+    }
+
+    /* Rain Canvas Overlay */
+    #rainCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Celestial Orbit Pivot */
+    .celestial-orbit {
+      position: absolute;
+      width: 80vw;
+      height: 80vw;
+      max-width: 900px;
+      max-height: 900px;
+      top: 60%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(0deg);
+      z-index: 3;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* Sun Element */
+    .sun {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fffbeb 20%, #fde047 60%, #f59e0b 100%);
+      box-shadow: 0 0 50px #f59e0b, 0 0 100px #f59e0b;
+      transition: box-shadow 0.2s ease;
+    }
+
+    /* Moon Element */
+    .moon {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translate(-50%, 50%);
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f8fafc 40%, #cbd5e1 90%);
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
+    }
+
+    .moon::before, .moon::after {
+      content: '';
+      position: absolute;
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 50%;
+    }
+    .moon::before { width: 14px; height: 14px; top: 16px; left: 16px; }
+    .moon::after { width: 20px; height: 20px; bottom: 12px; right: 14px; }
+
+    /* Parallax Landscape Layers */
+    .landscape-container {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 50vh;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .mountain-back {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 70%;
+      fill: #1e293b;
+      transition: fill 0.2s ease;
+    }
+
+    .mountain-front {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 45%;
+      fill: #0f172a;
+      transition: fill 0.2s ease;
+    }
+
+    /* Interactive Glassmorphism Dashboard */
+    .dashboard {
+      position: absolute;
+      top: 24px;
+      z-index: 10;
+      width: 90%;
+      max-width: 520px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .location-badge {
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-readout {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+
+    .phase-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--accent-gold);
+    }
+
+    .sun-times {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 14px;
+      padding: 10px;
+      font-size: 0.85rem;
+      border: 1px solid var(--glass-border);
+    }
+
+    .sun-time-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .time-slider {
+      flex: 1;
+      accent-color: var(--accent-gold);
+      cursor: pointer;
+      height: 6px;
+      border-radius: 3px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .btn.active {
+      background: var(--accent-cyan);
+      color: #020617;
+      border-color: var(--accent-cyan);
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .time-readout { font-size: 2.2rem; }
+      .dashboard { padding: 18px; top: 16px; }
+      .sun { width: 65px; height: 65px; }
+      .moon { width: 50px; height: 50px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sky Background Layer -->
+  <div class="sky-background" id="skyBg"></div>
+
+  <!-- Twinkling Stars Layer -->
+  <div class="stars-container" id="starsContainer"></div>
+
+  <!-- Animated Cloud Layers -->
+  <div class="clouds-layer" id="cloudsLayer">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+  </div>
+
+  <!-- Rain Canvas Surface -->
+  <canvas id="rainCanvas"></canvas>
+
+  <!-- Rotating Orbit with Sun and Moon -->
+  <div class="celestial-orbit" id="orbit">
+    <div class="sun" id="sun"></div>
+    <div class="moon"></div>
+  </div>
+
+  <!-- Mountain Silhouette Landscape -->
+  <div class="landscape-container">
+    <svg class="mountain-back" id="mountainsBack" viewBox="0 0 1200 400" preserveAspectRatio="none">
+      <path d="M0 400 L0 180 Q200 80 400 200 T800 160 Q1000 90 1200 220 L1200 400 Z"></path>
+    </svg>
+    <svg class="mountain-front" id="mountainsFront" viewBox="0 0 1200 300" preserveAspectRatio="none">
+      <path d="M0 300 L0 150 Q300 20 600 160 T1200 100 L1200 300 Z"></path>
+    </svg>
+  </div>
+
+  <!-- Glassmorphism Interactive Control Center -->
+  <main class="dashboard">
+    <div class="header-row">
+      <div class="location-badge" id="locationBadge">📍 Detecting Location...</div>
+      <button class="btn" id="liveSyncBtn" onclick="toggleLiveSync()">⚡ Live Sync: Off</button>
+    </div>
+
+    <div>
+      <div class="phase-label" id="phaseLabel">Sunrise / Dawn</div>
+      <div class="time-readout" id="timeDisplay">06:00 AM</div>
+    </div>
+
+    <!-- Live Sunrise & Sunset Time Display -->
+    <div class="sun-times">
+      <div>🌅 Sunrise: <span class="sun-time-val" id="sunriseVal">06:15 AM</span></div>
+      <div>🌇 Sunset: <span class="sun-time-val" id="sunsetVal">06:45 PM</span></div>
+    </div>
+
+    <div class="controls">
+      <div class="slider-group">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">00:00</span>
+        <input type="range" id="timeSlider" class="time-slider" min="0" max="1439" value="360">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">23:59</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" id="playBtn" onclick="togglePlay()">Pause</button>
+        <button class="btn" id="rainBtn" onclick="toggleRain()">🌧️ Rain: Off</button>
+        <button class="btn" id="cloudsBtn" onclick="toggleClouds()">☁️ Clouds: On</button>
+        <button class="btn" onclick="setPreset(360)">Sunrise</button>
+        <button class="btn" onclick="setPreset(720)">Noon</button>
+        <button class="btn" onclick="setPreset(1080)">Sunset</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- Stars Generation ---
+    const starsContainer = document.getElementById('starsContainer');
+    for (let i = 0; i < 70; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.width = `${Math.random() * 3 + 1}px`;
+      star.style.height = star.style.width;
+      star.style.top = `${Math.random() * 100}%`;
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.setProperty('--duration', `${Math.random() * 3 + 2}s`);
+      starsContainer.appendChild(star);
+    }
+
+    // --- Dynamic Sky Palette Keyframes ---
+    const skyKeyframes = [
+      { time: 0,    bg: "linear-gradient(to bottom, #020617 0%, #090d16 100%)", mBack: "#0f172a", mFront: "#020617", phase: "Midnight" },
+      { time: 300,  bg: "linear-gradient(to bottom, #0f172a 0%, #1e1b4b 60%, #311042 100%)", mBack: "#1e1b4b", mFront: "#0f172a", phase: "Astronomical Twilight" },
+      { time: 360,  bg: "linear-gradient(to bottom, #1e3a8a 0%, #7c2d12 50%, #f97316 100%)", mBack: "#311042", mFront: "#1e1b4b", phase: "Sunrise / Dawn" },
+      { time: 420,  bg: "linear-gradient(to bottom, #0284c7 0%, #38bdf8 60%, #fde047 100%)", mBack: "#1e3a8a", mFront: "#0f172a", phase: "Early Morning" },
+      { time: 720,  bg: "linear-gradient(to bottom, #0284c7 0%, #38bdf8 50%, #bae6fd 100%)", mBack: "#1e293b", mFront: "#0f172a", phase: "Solar Noon" },
+      { time: 1020, bg: "linear-gradient(to bottom, #0369a1 0%, #fdba74 60%, #f97316 100%)", mBack: "#1e293b", mFront: "#0f172a", phase: "Late Afternoon" },
+      { time: 1080, bg: "linear-gradient(to bottom, #311042 0%, #991b1b 50%, #f97316 100%)", mBack: "#2e1065", mFront: "#1e1b4b", phase: "Sunset / Dusk" },
+      { time: 1140, bg: "linear-gradient(to bottom, #0f172a 0%, #1e1b4b 70%, #311042 100%)", mBack: "#1e1b4b", mFront: "#0f172a", phase: "Night Twilight" },
+      { time: 1440, bg: "linear-gradient(to bottom, #020617 0%, #090d16 100%)", mBack: "#0f172a", mFront: "#020617", phase: "Midnight" }
+    ];
+
+    let currentMinutes = 360; // 6:00 AM default
+    let isPlaying = true;
+    let isLiveSync = false;
+    let isRaining = false;
+    let showClouds = true;
+    let animInterval;
+
+    const timeSlider = document.getElementById('timeSlider');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const phaseLabel = document.getElementById('phaseLabel');
+    const skyBg = document.getElementById('skyBg');
+    const orbit = document.getElementById('orbit');
+    const mountainsBack = document.getElementById('mountainsBack');
+    const mountainsFront = document.getElementById('mountainsFront');
+    const playBtn = document.getElementById('playBtn');
+    const rainBtn = document.getElementById('rainBtn');
+    const cloudsBtn = document.getElementById('cloudsBtn');
+    const liveSyncBtn = document.getElementById('liveSyncBtn');
+
+    // --- Rain Particle System (Canvas) ---
+    const rainCanvas = document.getElementById('rainCanvas');
+    const ctx = rainCanvas.getContext('2d');
+    let drops = [];
+
+    function resizeCanvas() {
+      rainCanvas.width = window.innerWidth;
+      rainCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function initRain() {
+      drops = [];
+      for (let i = 0; i < 160; i++) {
+        drops.push({
+          x: Math.random() * rainCanvas.width,
+          y: Math.random() * rainCanvas.height,
+          length: Math.random() * 20 + 10,
+          speed: Math.random() * 8 + 12,
+          opacity: Math.random() * 0.4 + 0.2
+        });
+      }
+    }
+    initRain();
+
+    function renderRain() {
+      ctx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+      if (isRaining) {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.6)';
+        ctx.lineWidth = 1.2;
+        ctx.lineCap = 'round';
+
+        drops.forEach(drop => {
+          ctx.beginPath();
+          ctx.moveTo(drop.x, drop.y);
+          ctx.lineTo(drop.x - 2, drop.y + drop.length);
+          ctx.stroke();
+
+          drop.y += drop.speed;
+          drop.x -= 0.5;
+
+          if (drop.y > rainCanvas.height) {
+            drop.y = -drop.length;
+            drop.x = Math.random() * rainCanvas.width;
+          }
+        });
+      }
+      requestAnimationFrame(renderRain);
+    }
+    renderRain();
+
+    function toggleRain() {
+      isRaining = !isRaining;
+      rainBtn.innerText = isRaining ? "🌧️ Rain: On" : "🌧️ Rain: Off";
+      rainBtn.classList.toggle('active', isRaining);
+    }
+
+    function toggleClouds() {
+      showClouds = !showClouds;
+      document.getElementById('cloudsLayer').style.opacity = showClouds ? '0.85' : '0';
+      cloudsBtn.innerText = showClouds ? "☁️ Clouds: On" : "☁️ Clouds: Off";
+      cloudsBtn.classList.toggle('active', showClouds);
+    }
+
+    // --- Simulation Core Update ---
+    function updateSimulation(minutes) {
+      currentMinutes = minutes;
+      timeSlider.value = minutes;
+
+      // Format time readout
+      const hrs = Math.floor(minutes / 60);
+      const mins = Math.floor(minutes % 60);
+      const period = hrs >= 12 ? 'PM' : 'AM';
+      const formattedHrs = (hrs % 12 || 12).toString().padStart(2, '0');
+      const formattedMins = mins.toString().padStart(2, '0');
+      timeDisplay.innerText = `${formattedHrs}:${formattedMins} ${period}`;
+
+      // Celestial Orbit Rotation
+      const rotationDeg = (minutes / 1440) * 360 - 90;
+      orbit.style.transform = `translate(-50%, -50%) rotate(${rotationDeg}deg)`;
+
+      // Sky Palette Bracket Interpolation
+      let keyframeIndex = 0;
+      for (let i = 0; i < skyKeyframes.length - 1; i++) {
+        if (minutes >= skyKeyframes[i].time && minutes <= skyKeyframes[i + 1].time) {
+          keyframeIndex = i;
+          break;
+        }
+      }
+
+      const currentKf = skyKeyframes[keyframeIndex];
+      skyBg.style.background = currentKf.bg;
+      mountainsBack.style.fill = currentKf.mBack;
+      mountainsFront.style.fill = currentKf.mFront;
+      phaseLabel.innerText = currentKf.phase;
+
+      // Stars visibility
+      const isNight = minutes < 360 || minutes > 1140;
+      starsContainer.style.opacity = isNight ? '1' : '0';
+    }
+
+    // Loop logic
+    function startLoop() {
+      animInterval = setInterval(() => {
+        if (isLiveSync) {
+          const now = new Date();
+          updateSimulation(now.getHours() * 60 + now.getMinutes());
+        } else {
+          currentMinutes = (currentMinutes + 1) % 1440;
+          updateSimulation(currentMinutes);
+        }
+      }, 50);
+    }
+
+    function togglePlay() {
+      if (isLiveSync) toggleLiveSync();
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        startLoop();
+        playBtn.innerText = "Pause";
+      } else {
+        clearInterval(animInterval);
+        playBtn.innerText = "Resume";
+      }
+    }
+
+    function toggleLiveSync() {
+      isLiveSync = !isLiveSync;
+      liveSyncBtn.innerText = isLiveSync ? "⚡ Live Sync: On" : "⚡ Live Sync: Off";
+      liveSyncBtn.classList.toggle('active', isLiveSync);
+
+      if (isLiveSync) {
+        const now = new Date();
+        updateSimulation(now.getHours() * 60 + now.getMinutes());
+      }
+    }
+
+    function setPreset(minutes) {
+      if (isLiveSync) toggleLiveSync();
+      updateSimulation(minutes);
+    }
+
+    // --- Live Geolocation & Sunrise/Sunset API Integration ---
+    async function fetchLiveSunData(lat, lon, locationLabel) {
+      try {
+        document.getElementById('locationBadge').innerText = `📍 ${locationLabel}`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&current=rain,showers,cloud_cover&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.daily) {
+          const sunriseDate = new Date(data.daily.sunrise[0]);
+          const sunsetDate = new Date(data.daily.sunset[0]);
+
+          const formatTime = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          document.getElementById('sunriseVal').innerText = formatTime(sunriseDate);
+          document.getElementById('sunsetVal').innerText = formatTime(sunsetDate);
+
+          // Update sky keyframe thresholds dynamically to match local sunrise/sunset
+          const sunriseMins = sunriseDate.getHours() * 60 + sunriseDate.getMinutes();
+          const sunsetMins = sunsetDate.getHours() * 60 + sunsetDate.getMinutes();
+
+          skyKeyframes[2].time = sunriseMins;
+          skyKeyframes[6].time = sunsetMins;
+        }
+
+        // Auto toggle rain if currently raining at location
+        if (data.current && (data.current.rain > 0 || data.current.showers > 0)) {
+          if (!isRaining) toggleRain();
+        }
+      } catch (e) {
+        document.getElementById('locationBadge').innerText = `📍 Default Location`;
+      }
+    }
+
+    function getUserLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => fetchLiveSunData(pos.coords.latitude, pos.coords.longitude, "Your Location"),
+          () => fetchLiveSunData(28.6139, 77.2090, "New Delhi, IN") // Fallback
+        );
+      } else {
+        fetchLiveSunData(28.6139, 77.2090, "New Delhi, IN");
+      }
+    }
+
+    // Event Listeners
+    timeSlider.addEventListener('input', (e) => {
+      if (isLiveSync) toggleLiveSync();
+      updateSimulation(parseFloat(e.target.value));
+    });
+
+    // Initialize
+    updateSimulation(currentMinutes);
+    startLoop();
+    getUserLocation();
+  </script>
+</body>
+</html>
